@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#e4f1ea">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>My Money Manager</title>
+<style>
+:root{
+  --ink:#10241f;--muted:#5b6f67;--accent:#1d8a67;--accent2:#136b50;--solid:#ffffff;
+  --line:rgba(255,255,255,.6);
+  --glass-top:rgba(255,255,255,.66);--glass-bottom:rgba(255,255,255,.2);
+  --field:rgba(255,255,255,.5);
+  --shadow:0 18px 48px rgba(16,36,31,.16);
+  --light-top:rgba(255,255,255,.8);--light-bot:rgba(255,255,255,.34);
+  --radius:26px;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --ink:#eef7f3;--muted:#9fb5ac;--solid:#1c2523;
+    --line:rgba(255,255,255,.16);
+    --glass-top:rgba(255,255,255,.15);--glass-bottom:rgba(255,255,255,.04);
+    --field:rgba(255,255,255,.08);
+    --shadow:0 20px 50px rgba(0,0,0,.45);
+    --light-top:rgba(255,255,255,.22);--light-bot:rgba(255,255,255,.06);
+    color-scheme:dark;
+  }
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;min-height:100vh;min-height:100dvh;color:var(--ink);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Noto Sans Bengali",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;background:#e4f1ea;overflow-x:hidden;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+
+/* Animated colourful backdrop: glass needs something behind it to refract */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:linear-gradient(135deg,#eaf5ef,#cfe6dc)}
+.bg i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.75;animation:float 22s ease-in-out infinite alternate}
+.bg i:nth-child(1){width:46vmax;height:46vmax;background:#7fe0b8;left:-10vmax;top:-12vmax}
+.bg i:nth-child(2){width:40vmax;height:40vmax;background:#9cc4ff;right:-12vmax;top:10vh;animation-delay:-6s}
+.bg i:nth-child(3){width:38vmax;height:38vmax;background:#ffc9a0;left:20vw;bottom:-18vmax;animation-delay:-11s}
+.bg i:nth-child(4){width:30vmax;height:30vmax;background:#d7b9ff;right:10vw;bottom:-10vmax;animation-delay:-3s}
+@keyframes float{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(4vw,-3vh,0) scale(1.08)}}
+@media (prefers-color-scheme:dark){.bg{background:linear-gradient(135deg,#0f1b19,#15262a)}.bg i{opacity:.35}}
+
+/* Core glass surface */
+.glass{
+  position:relative;isolation:isolate;
+  background:linear-gradient(145deg,var(--glass-top),var(--glass-bottom));
+  -webkit-backdrop-filter:blur(24px) saturate(180%);
+  backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 18px rgba(255,255,255,.08);
+}
+/* Specular rim highlight */
+.glass::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;z-index:-1;
+  background:linear-gradient(155deg,rgba(255,255,255,.95),rgba(255,255,255,.05) 30%,rgba(255,255,255,0) 60%,rgba(255,255,255,.45));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude;
+}
+
+h1{font-size:21px;margin:0;letter-spacing:-.3px}
+h2{font-size:17px;margin:0 0 14px;letter-spacing:-.2px}
+p{margin:0}
+.muted{color:var(--muted);font-size:13px}
+.small{font-size:12.5px}
+.center{text-align:center}
+.hidden{display:none!important}
+
+/* Buttons */
+button,.btn{
+  appearance:none;-webkit-appearance:none;border:0;border-radius:14px;padding:10px 16px;
+  font:inherit;font-weight:600;color:#fff;cursor:pointer;text-decoration:none;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  background:linear-gradient(180deg,#34b28a,var(--accent2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 20px rgba(19,107,80,.3);
+  transition:transform .15s ease,filter .2s ease,box-shadow .2s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+button:hover,.btn:hover{filter:brightness(1.06)}
+button:active,.btn:active{transform:scale(.96)}
+button:disabled{opacity:.6;cursor:wait}
+.light{
+  color:var(--ink);background:linear-gradient(180deg,var(--light-top),var(--light-bot));
+  border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 4px 14px rgba(16,36,31,.1);
+}
+.danger{background:linear-gradient(180deg,#f58a8a,#c94444);box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 6px 16px rgba(201,68,68,.3)}
+.sm{padding:6px 12px;font-size:13px;border-radius:11px}
+.block{width:100%}
+
+/* Inputs */
+input,select{
+  width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--line);
+  background-color:var(--field);color:var(--ink);font:inherit;outline:none;
+  -webkit-appearance:none;appearance:none;box-shadow:inset 0 1px 3px rgba(16,36,31,.08);
+  transition:box-shadow .2s,border-color .2s;
+}
+select{
+  padding-right:34px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 55%,calc(100% - 13px) 55%;
+  background-size:5px 5px;background-repeat:no-repeat;
+}
+input:focus,select:focus{border-color:rgba(29,138,103,.7);box-shadow:0 0 0 4px rgba(29,138,103,.2)}
+input::placeholder{color:var(--muted)}
+option{color:#10241f}
+label{display:block;margin:12px 0 6px;color:var(--muted);font-size:13px}
+form button{margin-top:14px}
+
+/* Auth */
+.authwrap{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px}
+.auth{width:min(420px,100%);padding:30px 26px;border-radius:32px;text-align:center}
+.auth form{text-align:left}
+.logo{
+  width:64px;height:64px;margin:0 auto 12px;border-radius:20px;display:grid;place-items:center;font-size:30px;
+  background:linear-gradient(145deg,#6fe0b4,#1d8a67);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 10px 24px rgba(29,138,103,.35);
+}
+.auth h1{margin-bottom:6px}
+.auth .muted{margin-bottom:6px}
+.error{color:#c44747;min-height:20px;margin:10px 0 0;font-size:13.5px}
+.error.ok{color:var(--accent)}
+#toggle{margin-top:12px}
+
+/* Top bar */
+.topbar{
+  position:sticky;top:10px;z-index:10;
+  width:min(1050px,calc(100% - 28px));margin:14px auto 0;padding:14px 18px;
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.topbar p{margin-top:2px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chip{
+  padding:8px 12px;border-radius:999px;font-weight:600;font-size:13px;
+  background:var(--field);border:1px solid var(--line);
+}
+main{width:min(1050px,calc(100% - 28px));margin:14px auto 40px}
+
+/* Cards & stats */
+.card{padding:18px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:12px}
+.grid .card{padding:16px}
+.num{font-size:23px;font-weight:750;margin-top:6px;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.green{color:#137a58}
+.red{color:#b13f3f}
+.cols{display:grid;grid-template-columns:320px 1fr;gap:12px;align-items:start}
+@media (prefers-color-scheme:dark){.green{color:#6fe0b4}.red{color:#ff9b9b}}
+
+/* Filters & table */
+.filters{display:flex;gap:8px;margin-bottom:12px}
+.filters input{flex:1}
+.filters select{width:auto}
+.scroll{overflow:auto;-webkit-overflow-scrolling:touch;margin:0 -6px;padding:0 6px}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;font-size:12.5px}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(255,255,255,.22)}
+td.amt{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--field);border:1px solid var(--line)}
+.tag-income{color:#137a58}.tag-expense{color:#b13f3f}.tag-lent{color:#a4621a}
+.tag-repay{color:#2565b8}.tag-borrow{color:#7442b8}.tag-returned{color:#0f7c86}
+@media (prefers-color-scheme:dark){
+  .tag-income{color:#6fe0b4}.tag-expense{color:#ff9b9b}.tag-lent{color:#ffc27a}
+  .tag-repay{color:#8ab8ff}.tag-borrow{color:#cba6ff}.tag-returned{color:#6fd9e3}
+}
+.empty{text-align:center;padding:28px;color:var(--muted);display:none}
+
+/* Toast */
+.toast{
+  position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));z-index:50;
+  transform:translate(-50%,160%);transition:transform .45s cubic-bezier(.2,.9,.3,1.15);
+  padding:12px 20px;border-radius:999px;font-weight:600;text-align:center;
+  max-width:calc(100% - 32px);
+}
+.toast.show{transform:translate(-50%,0)}
+
+/* Accessibility fallbacks */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .glass{background:var(--solid)}
+}
+@media (prefers-reduced-transparency:reduce){
+  .glass,.toast{background:var(--solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .light{background:var(--solid)}
+}
+@media (prefers-reduced-motion:reduce){
+  .bg i{animation:none}
+  *{transition:none!important}
+}
+
+/* Responsive */
+@media (max-width:900px){
+  .grid{grid-template-columns:repeat(2,1fr)}
+  .grid .card:last-child:nth-child(odd){grid-column:1/-1}
+  .cols{grid-template-columns:1fr}
+}
+@media (max-width:430px){
+  .num{font-size:20px}
+  .filters{flex-wrap:wrap}
+  .filters select{width:100%}
+  .topbar .actions{width:100%}
+  .topbar .btn,.topbar button{flex:1 1 auto}
+}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+<section id="auth" class="authwrap">
+  <div class="auth glass">
+    <div class="logo">💰</div>
+    <h1>My Money Manager</h1>
+    <p class="muted" id="authintro"></p>
+    <form id="authform">
+      <label for="username" data-k="username">Username</label>
+      <input id="username" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="30" required>
+      <label for="password" data-k="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+      <p class="error" id="autherror" role="alert"></p>
+      <button id="authsubmit" class="block" type="submit"></button>
+    </form>
+    <button class="light block" id="toggle" type="button"></button>
+    <p class="muted small center" data-k="pwNote" style="margin-top:14px"></p>
+  </div>
+</section>
+
+<div id="appview" class="hidden">
+  <header class="glass topbar">
+    <div>
+      <h1 id="title" data-k="title"></h1>
+      <p class="muted" id="sub" data-k="sub"></p>
+    </div>
+    <div class="actions">
+      <span id="who" class="chip"></span>
+      <button class="light" id="logout" data-k="logout"></button>
+      <button class="light" id="lang"></button>
+      <a class="btn light" href="/export.csv" id="csv" data-k="csv"></a>
+      <a class="btn light" href="/backup.json" id="backup" data-k="backup"></a>
+      <label class="btn light" for="restorefile" id="restorelabel" data-k="restore" style="margin:0"></label>
+      <input id="restorefile" type="file" accept="application/json,.json" hidden>
+    </div>
+  </header>
+
+  <main>
+    <section class="grid">
+      <div class="card glass"><div class="muted" data-k="balance"></div><div class="num" id="balance">৳০</div></div>
+      <div class="card glass"><div class="muted" data-k="income"></div><div class="num green" id="income">৳০</div></div>
+      <div class="card glass"><div class="muted" data-k="expense"></div><div class="num red" id="expense">৳০</div></div>
+      <div class="card glass"><div class="muted" data-k="lent"></div><div class="num" id="lent">৳০</div></div>
+      <div class="card glass"><div class="muted" data-k="borrowed"></div><div class="num" id="borrowed">৳০</div></div>
+    </section>
+
+    <div class="cols">
+      <section class="card glass">
+        <h2 data-k="add"></h2>
+        <form id="form">
+          <label for="kind" data-k="type"></label>
+          <select id="kind">
+            <option value="income">জমা / আয়</option>
+            <option value="expense">খরচ</option>
+            <option value="lent">কাউকে ধার দিলাম</option>
+            <option value="repay">ধার ফেরত পেলাম</option>
+            <option value="borrow">কারও কাছ থেকে ধার নিলাম</option>
+            <option value="returned">ধার ফেরত দিলাম</option>
+          </select>
+          <label for="amount" data-k="amount"></label>
+          <input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+          <label for="person" data-k="person"></label>
+          <input id="person" maxlength="100" autocomplete="off">
+          <label for="date" data-k="date"></label>
+          <input id="date" type="date" required>
+          <label for="details" data-k="details"></label>
+          <input id="details" maxlength="250" autocomplete="off">
+          <button class="block" type="submit" data-k="save"></button>
+        </form>
+        <p class="muted" style="margin-top:12px" data-k="note"></p>
+      </section>
+
+      <section class="card glass">
+        <h2 data-k="history"></h2>
+        <div class="filters">
+          <input id="search" type="search" autocomplete="off">
+          <select id="filter">
+            <option value="all">সব হিসাব</option>
+            <option value="income">জমা</option>
+            <option value="expense">খরচ</option>
+            <option value="lent">ধার দিয়েছি</option>
+            <option value="repay">ফেরত পেয়েছি</option>
+            <option value="borrow">ধার নিয়েছি</option>
+            <option value="returned">ফেরত দিয়েছি</option>
+          </select>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead><tr>
+              <th data-k="date"></th><th data-k="type"></th><th data-k="details"></th><th data-k="amount"></th><th data-k="action"></th>
+            </tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="empty" id="empty" data-k="empty"></div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<div class="toast glass" id="toast" role="status"></div>
+
+<script>
+const T = {
+  bn: {
+    title:"আমার টাকার হিসাব", sub:"জমা, খরচ, ধার ও পাওনার হিসাব",
+    balance:"বর্তমান ব্যালেন্স", income:"মোট জমা", expense:"মোট খরচ", lent:"অন্যকে ধার", borrowed:"নিজের ধার",
+    add:"নতুন হিসাব যোগ করো", type:"হিসাবের ধরন", amount:"টাকার পরিমাণ (৳)", person:"ব্যক্তির নাম",
+    date:"তারিখ", details:"বিবরণ", save:"হিসাব সংরক্ষণ", note:"হিসাব আপনার অ্যাকাউন্টে আলাদাভাবে সেভ হবে।",
+    history:"লেনদেনের তালিকা", action:"কাজ", empty:"এখনো কোনো হিসাব নেই।", search:"খুঁজুন",
+    del:"মুছুন", confirm:"এই হিসাব মুছবে?", saved:"হিসাব সংরক্ষণ হয়েছে", deleted:"হিসাব মুছে ফেলা হয়েছে",
+    kind:{income:"জমা / আয়",expense:"খরচ",lent:"কাউকে ধার দিলাম",repay:"ধার ফেরত পেলাম",borrow:"কারও কাছ থেকে ধার নিলাম",returned:"ধার ফেরত দিলাম"},
+    filter:{all:"সব হিসাব",income:"জমা",expense:"খরচ",lent:"ধার দিয়েছি",repay:"ফেরত পেয়েছি",borrow:"ধার নিয়েছি",returned:"ফেরত দিয়েছি"},
+    logout:"Logout", csv:"CSV ডাউনলোড", backup:"Backup", restore:"Restore", switchLang:"English",
+    login:"লগইন", register:"অ্যাকাউন্ট তৈরি করুন", toLogin:"আগে অ্যাকাউন্ট আছে? লগইন", toRegister:"নতুন অ্যাকাউন্ট খুলুন",
+    loginIntro:"নিজের ব্যক্তিগত হিসাব রাখতে লগইন করুন", regIntro:"নতুন একটি অ্যাকাউন্ট তৈরি করুন",
+    username:"Username", password:"Password", pwNote:"Password কমপক্ষে ৮ অক্ষরের হতে হবে।",
+    wait:"অপেক্ষা করুন...", shortUser:"Username কমপক্ষে ৩ অক্ষরের হতে হবে।",
+    shortPass:"Password কমপক্ষে ৮ অক্ষরের হতে হবে।", badLogin:"Username বা Password ভুল।",
+    error:"সমস্যা হয়েছে, আবার চেষ্টা করুন।", loggedOut:"আপনি লগআউট করেছেন।",
+    expired:"সেশন শেষ হয়েছে, আবার লগইন করুন।",
+    sessionFail:"লগইন হয়েছে কিন্তু সেশন সংরক্ষণ হচ্ছে না। Browser-এ Cookie চালু আছে কিনা দেখুন।",
+    restoreConfirm:"ব্যাকআপের হিসাব বর্তমান হিসাবের সঙ্গে যোগ হবে। চালিয়ে যাবেন?", restored:"Restore হয়েছে"
+  },
+  en: {
+    title:"My Money Manager", sub:"Track savings, spending, loans and repayments",
+    balance:"Current balance", income:"Total added", expense:"Total expenses", lent:"Money lent", borrowed:"My borrowed balance",
+    add:"Add transaction", type:"Transaction type", amount:"Amount (BDT)", person:"Person",
+    date:"Date", details:"Description", save:"Save transaction", note:"Records are stored separately in your account.",
+    history:"Transaction history", action:"Action", empty:"No transactions yet.", search:"Search",
+    del:"Delete", confirm:"Delete this transaction?", saved:"Transaction saved", deleted:"Transaction deleted",
+    kind:{income:"Deposit / Income",expense:"Expense",lent:"Money lent",repay:"Loan repaid to me",borrow:"Borrowed money",returned:"Repaid loan"},
+    filter:{all:"All transactions",income:"Deposit",expense:"Expense",lent:"Lent",repay:"Repaid to me",borrow:"Borrowed",returned:"Repaid loan"},
+    logout:"Logout", csv:"Download CSV", backup:"Backup", restore:"Restore", switchLang:"বাংলা",
+    login:"Log in", register:"Create account", toLogin:"Already have an account? Log in", toRegister:"Create a new account",
+    loginIntro:"Log in to manage your personal money records", regIntro:"Create a new account",
+    username:"Username", password:"Password", pwNote:"Password must be at least 8 characters.",
+    wait:"Please wait...", shortUser:"Username must be at least 3 characters.",
+    shortPass:"Password must be at least 8 characters.", badLogin:"Wrong username or password.",
+    error:"Something went wrong. Please try again.", loggedOut:"You have logged out.",
+    expired:"Your session expired. Please log in again.",
+    sessionFail:"Login worked but the session is not being saved. Check that cookies are enabled in your browser.",
+    restoreConfirm:"Backup records will be added to your current records. Continue?", restored:"Restored"
+  }
+};
+
+let L = localStorage.getItem("mmm-lang") === "en" ? "en" : "bn";
+let items = [], registerMode = false, busy = false, toastTimer;
+
+const $ = id => document.getElementById(id);
+const tr = k => T[L][k] ?? T.bn[k] ?? k;
+const fmt = n => "৳" + Number(n || 0).toLocaleString(L === "bn" ? "bn-BD" : "en-US", { maximumFractionDigits: 2 });
+const today = () => {
+  const d = new Date();
+  return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+async function api(url, opt = {}) {
+  const r = await fetch(url, {
+    method: opt.method || "GET",
+    body: opt.body,
+    credentials: "same-origin",
+    cache: "no-store",
+    headers: { "Content-Type": "application/json", ...(opt.headers || {}) }
+  });
+  const isJson = (r.headers.get("content-type") || "").includes("application/json");
+  const j = isJson ? await r.json().catch(() => ({})) : {};
+  if (!r.ok) {
+    const err = new Error(j.error || (r.status === 401 ? tr("badLogin") : tr("error")));
+    err.status = r.status;
+    throw err;
+  }
+  return j;
+}
+
+/* ---------- Auth ---------- */
+function setAuthMsg(msg = "", ok = false) {
+  const el = $("autherror");
+  el.textContent = msg;
+  el.classList.toggle("ok", ok);
+}
+
+function renderAuthText() {
+  $("authintro").textContent = tr(registerMode ? "regIntro" : "loginIntro");
+  $("authsubmit").textContent = tr(registerMode ? "register" : "login");
+  $("toggle").textContent = tr(registerMode ? "toLogin" : "toRegister");
+  $("password").autocomplete = registerMode ? "new-password" : "current-password";
+}
+
+function setBusy(v) {
+  busy = v;
+  $("authsubmit").disabled = v;
+  $("authsubmit").textContent = v ? tr("wait") : tr(registerMode ? "register" : "login");
+}
+
+$("toggle").addEventListener("click", () => {
+  registerMode = !registerMode;
+  setAuthMsg("");
+  renderAuthText();
+});
+
+$("authform").addEventListener("submit", async e => {
+  e.preventDefault();
+  if (busy) return;
+
+  const username = $("username").value.trim();
+  const password = $("password").value; // password কেটে ফেলা হয় না
+
+  setAuthMsg("");
+  if (username.length < 3) return setAuthMsg(tr("shortUser"));
+  if (registerMode && password.length < 8) return setAuthMsg(tr("shortPass"));
+
+  setBusy(true);
+  try {
+    const body = JSON.stringify({ username, password });
+    if (registerMode) {
+      await api("/api/auth/register", { method: "POST", body });
+    }
+    const j = await api("/api/auth/login", {
